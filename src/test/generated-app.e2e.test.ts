@@ -90,17 +90,22 @@ async function verifyServer(appDirectory: string) {
   }
 }
 
-async function verifyInvalidPort(appDirectory: string, port: string) {
+async function verifyInvalidConfig(
+  appDirectory: string,
+  environment: NodeJS.ProcessEnv,
+  field: "HOST" | "PORT"
+) {
   const server = startCommand(["dist/main.js"], appDirectory, {
     ...process.env,
     HOST,
-    PORT: port,
+    PORT: "0",
+    ...environment,
   });
   try {
-    const exit = await within(server.exited, 10_000, "invalid port rejection");
+    const exit = await within(server.exited, 10_000, "invalid configuration rejection");
     assert.ifError(exit.error);
     assert.equal(exit.code, 1, server.logs());
-    assert.match(server.logs(), /PORT must be an integer between 0 and 65535/);
+    assert.match(server.logs(), new RegExp(`Invalid runtime configuration: ${field}:`));
   } finally {
     if (!server.isFinished()) await forceStop(server);
   }
@@ -109,7 +114,8 @@ async function verifyInvalidPort(appDirectory: string, port: string) {
 function verifyTestResults(output: string) {
   const tests = Number(output.match(/^# tests (\d+)$/m)?.[1]);
   const passed = Number(output.match(/^# pass (\d+)$/m)?.[1]);
-  assert.ok(tests >= 3, `Expected the generated tests to execute:\n${output}`);
+  assert.ok(tests >= 8, `Expected the generated tests to execute:\n${output}`);
+  assert.match(output, /# Subtest: runtime config/);
   assert.equal(passed, tests, output);
   assert.match(output, /^# fail 0$/m);
   assert.match(output, /^# cancelled 0$/m);
@@ -194,10 +200,11 @@ test("the packaged CLI generates a fully working application", { timeout: 13 * 6
   await runNpm("build application", ["run", "build"], appDirectory);
   t.diagnostic("Lint the application");
   await runNpm("lint application", ["run", "lint"], appDirectory);
-  t.diagnostic("Reject invalid server ports");
+  t.diagnostic("Reject invalid server configuration");
   for (const port of ["", "abc", "-1", "65536"]) {
-    await verifyInvalidPort(appDirectory, port);
+    await verifyInvalidConfig(appDirectory, { PORT: port }, "PORT");
   }
+  await verifyInvalidConfig(appDirectory, { HOST: "" }, "HOST");
   t.diagnostic("Start the compiled server, verify HTTP and stop it");
   await verifyServer(appDirectory);
   t.diagnostic("Run the generated application's tests");

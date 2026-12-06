@@ -45,6 +45,10 @@ describe("runNew()", () => {
       assert.equal(await pathExists(join(target, "_gitignore")), false);
       for (const file of [
         "src/main.ts",
+        "src/infrastructure/config/providers/process-environment.provider.ts",
+        "src/infrastructure/config/providers/runtime-config.provider.ts",
+        "src/infrastructure/config/schemas/runtime-config.schema.ts",
+        "test/runtime-config.test.ts",
         "test/tasks.integration.test.ts",
         "test/http-hooks.test.ts",
         "tsconfig.json",

@@ -1,14 +1,10 @@
 import { createApp } from "@stratify/core";
 import closeWithGrace from "close-with-grace";
 
+import { RuntimeConfigProvider } from "./infrastructure/config/providers/runtime-config.provider.js";
 import { tasksModule } from "./tasks/tasks.module.js";
 
-const rawPort = process.env.PORT ?? "3000";
-const port = Number(rawPort);
-if (!/^\d+$/.test(rawPort) || !Number.isInteger(port) || port > 65535) {
-  console.error("PORT must be an integer between 0 and 65535.");
-  process.exit(1);
-}
+const config = await RuntimeConfigProvider.resolve();
 
 const app = await createApp({
   root: tasksModule,
@@ -26,10 +22,7 @@ closeWithGrace({ delay: 500 }, async ({ err }) => {
 });
 
 try {
-  const address = await app.listen({
-    port,
-    host: process.env.HOST ?? "localhost",
-  });
+  const address = await app.listen(config);
   app.log.info({ address }, "Application ready");
 } catch (err) {
   app.log.error(err);

@@ -10,10 +10,6 @@ Generated with `@stratify/cli`.
 - `npm test` — run integration tests with tsx
 - `npm run lint` — check code with ESLint
 
-The server listens on `localhost:3000` by default. Set `HOST` to override the
-listen address and `PORT` to choose a port (0–65535; use `0` to let the OS
-allocate an available port). The actual listening address is logged at startup.
-
 ## Structure
 
 - `src/main.ts` — app entrypoint
