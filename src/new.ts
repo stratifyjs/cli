@@ -55,7 +55,7 @@ export async function runNew({ appName, templateDir }: NewOptions) {
 
   const pkgPath = join(target, "package.json");
   await replaceFileContent(pkgPath, (s) =>
-    s.replace(/"name":\s*".+?"/, `"name": "${appName}"`)
+    s.replace(/"name":\s*".+?"/, `"name": "${appName}"`),
   );
 
   await finalizeGitignore(target);

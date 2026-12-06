@@ -1,13 +1,15 @@
-import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { tmpdir } from "node:os";
 import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { runNew } from "../new.js";
 
-const TEMPLATE_FIXTURE = fileURLToPath(new URL("../../template/", import.meta.url));
+const TEMPLATE_FIXTURE = fileURLToPath(
+  new URL("../../template/", import.meta.url),
+);
 
 async function pathExists(p: string) {
   try {
@@ -40,9 +42,11 @@ describe("runNew()", () => {
       assert.ok(await pathExists(srcDir), "src/ should exist");
       assert.equal(
         await fs.readFile(join(target, ".gitignore"), "utf8"),
-        await fs.readFile(join(TEMPLATE_FIXTURE, "_gitignore"), "utf8")
+        await fs.readFile(join(TEMPLATE_FIXTURE, "_gitignore"), "utf8"),
       );
       assert.equal(await pathExists(join(target, "_gitignore")), false);
+      assert.equal(await pathExists(join(target, "eslint.config.js")), false);
+      assert.equal(await pathExists(join(target, ".prettierrc")), false);
       for (const file of [
         "src/main.ts",
         "src/infrastructure/config/providers/process-environment.provider.ts",
@@ -52,11 +56,12 @@ describe("runNew()", () => {
         "test/tasks.integration.test.ts",
         "test/http-hooks.test.ts",
         "tsconfig.json",
-        "eslint.config.js",
+        "tsconfig.build.json",
+        "biome.json",
       ]) {
         assert.equal(
           await fs.readFile(join(target, file), "utf8"),
-          await fs.readFile(join(TEMPLATE_FIXTURE, file), "utf8")
+          await fs.readFile(join(TEMPLATE_FIXTURE, file), "utf8"),
         );
       }
     } finally {
@@ -78,12 +83,12 @@ describe("runNew()", () => {
     try {
       await assert.rejects(
         () => runNew({ appName, templateDir: TEMPLATE_FIXTURE }),
-        /already exists/
+        /already exists/,
       );
       assert.deepEqual(await fs.readdir(target), ["keep.txt"]);
       assert.equal(
         await fs.readFile(join(target, "keep.txt"), "utf8"),
-        "existing content"
+        "existing content",
       );
     } finally {
       process.chdir(prevCwd);

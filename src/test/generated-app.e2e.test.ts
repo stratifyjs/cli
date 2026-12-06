@@ -1,13 +1,24 @@
 import assert from "node:assert/strict";
 import {
-  mkdtemp, mkdir, readFile, readdir, rm, writeFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { forceStop, runCommand, runNpm, startCommand, within } from "./commands.js";
+import {
+  forceStop,
+  runCommand,
+  runNpm,
+  startCommand,
+  within,
+} from "./commands.js";
 
 const CLI_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const INSTALL_TIMEOUT = 300_000;
@@ -27,25 +38,34 @@ async function waitForAddress(server: ReturnType<typeof startCommand>) {
               return;
             }
             if (
-              !entry || typeof entry !== "object" || !("msg" in entry) ||
-              entry.msg !== "Application ready" || !("address" in entry) ||
+              !entry ||
+              typeof entry !== "object" ||
+              !("msg" in entry) ||
+              entry.msg !== "Application ready" ||
+              !("address" in entry) ||
               typeof entry.address !== "string"
-            ) return;
+            )
+              return;
             const address = URL.parse(entry.address);
             if (
-              address?.protocol === "http:" && address.hostname === HOST &&
-              address.port && !address.username && !address.password
+              address?.protocol === "http:" &&
+              address.hostname === HOST &&
+              address.port &&
+              !address.username &&
+              !address.password
             ) {
               resolve(address);
             }
           });
         }),
         server.exited.then((exit) => {
-          throw new Error(`Server exited before readiness (${exit.code ?? exit.signal})`);
+          throw new Error(
+            `Server exited before readiness (${exit.code ?? exit.signal})`,
+          );
         }),
       ]),
       30_000,
-      "server readiness"
+      "server readiness",
     );
   } finally {
     lines.close();
@@ -84,7 +104,9 @@ async function verifyServer(appDirectory: string) {
       assert.equal(exit.signal, null);
     }
   } catch (error) {
-    throw new Error(`Generated server failed: ${String(error)}\n${server.logs()}`);
+    throw new Error(
+      `Generated server failed: ${String(error)}\n${server.logs()}`,
+    );
   } finally {
     if (!server.isFinished()) await forceStop(server);
   }
@@ -93,7 +115,7 @@ async function verifyServer(appDirectory: string) {
 async function verifyInvalidConfig(
   appDirectory: string,
   environment: NodeJS.ProcessEnv,
-  field: "HOST" | "PORT"
+  field: "HOST" | "PORT",
 ) {
   const server = startCommand(["dist/main.js"], appDirectory, {
     ...process.env,
@@ -102,10 +124,17 @@ async function verifyInvalidConfig(
     ...environment,
   });
   try {
-    const exit = await within(server.exited, 10_000, "invalid configuration rejection");
+    const exit = await within(
+      server.exited,
+      10_000,
+      "invalid configuration rejection",
+    );
     assert.ifError(exit.error);
     assert.equal(exit.code, 1, server.logs());
-    assert.match(server.logs(), new RegExp(`Invalid runtime configuration: ${field}:`));
+    assert.match(
+      server.logs(),
+      new RegExp(`Invalid runtime configuration: ${field}:`),
+    );
   } finally {
     if (!server.isFinished()) await forceStop(server);
   }
@@ -122,12 +151,19 @@ function verifyTestResults(output: string) {
   assert.match(output, /^# skipped 0$/m);
 }
 
-test("the packaged CLI generates a fully working application", { timeout: 13 * 60_000 }, async (t) => {
+test("the packaged CLI generates a fully working application", {
+  timeout: 13 * 60_000,
+}, async (t) => {
   // Spaces exercise URL-to-path conversion and subprocess argument handling.
   const root = await mkdtemp(join(tmpdir(), "stratify cli e2e-"));
-  t.after(() => rm(root, {
-    recursive: true, force: true, maxRetries: 5, retryDelay: 200,
-  }));
+  t.after(() =>
+    rm(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    }),
+  );
   const tools = join(root, "cli-installation");
   const projects = join(root, "projects");
   const appDirectory = join(projects, "my-app");
@@ -135,67 +171,88 @@ test("the packaged CLI generates a fully working application", { timeout: 13 * 6
   await mkdir(projects);
   await writeFile(
     join(tools, "package.json"),
-    JSON.stringify({ name: "cli-test", private: true })
+    JSON.stringify({ name: "cli-test", private: true }),
   );
 
   t.diagnostic("Pack the built CLI");
   await runNpm(
     "npm pack",
     ["pack", "--ignore-scripts", "--pack-destination", root],
-    CLI_ROOT
+    CLI_ROOT,
   );
-  const tarballs = (await readdir(root)).filter((file) => file.endsWith(".tgz"));
+  const tarballs = (await readdir(root)).filter((file) =>
+    file.endsWith(".tgz"),
+  );
   assert.equal(tarballs.length, 1);
 
   t.diagnostic("Install the local CLI tarball");
   await runNpm(
     "install packed CLI",
-    ["install", "--offline", "--ignore-scripts", "--no-audit", join(root, tarballs[0])],
-    tools
+    [
+      "install",
+      "--offline",
+      "--ignore-scripts",
+      "--no-audit",
+      join(root, tarballs[0]),
+    ],
+    tools,
   );
   const installedCli = join(tools, "node_modules", "@stratify", "cli");
   const manifest: unknown = JSON.parse(
-    await readFile(join(installedCli, "package.json"), "utf8")
+    await readFile(join(installedCli, "package.json"), "utf8"),
   );
   assert.ok(manifest && typeof manifest === "object" && "bin" in manifest);
   assert.deepEqual(manifest.bin, { "stratify-cli": "dist/bin.js" });
   assert.ok(
     !(await readdir(join(installedCli, "dist"))).includes("test"),
-    "test harness must not ship in the npm package"
+    "test harness must not ship in the npm package",
   );
 
   t.diagnostic("Generate an application from the installed package");
   await runCommand(
     "scaffold application",
     [join(installedCli, "dist", "bin.js"), "new", "my-app"],
-    projects
+    projects,
   );
   const appManifest: unknown = JSON.parse(
-    await readFile(join(appDirectory, "package.json"), "utf8")
+    await readFile(join(appDirectory, "package.json"), "utf8"),
   );
   assert.ok(
-    appManifest && typeof appManifest === "object" &&
-    "name" in appManifest && "scripts" in appManifest
+    appManifest &&
+      typeof appManifest === "object" &&
+      "name" in appManifest &&
+      "scripts" in appManifest,
   );
   assert.equal(appManifest.name, "my-app");
   assert.ok(
-    appManifest.scripts && typeof appManifest.scripts === "object" &&
-    "start" in appManifest.scripts
+    appManifest.scripts &&
+      typeof appManifest.scripts === "object" &&
+      "start" in appManifest.scripts,
   );
   assert.equal(appManifest.scripts.start, "node dist/main.js");
   assert.equal(
     await readFile(join(appDirectory, ".gitignore"), "utf8"),
-    await readFile(join(installedCli, "template", "_gitignore"), "utf8")
+    await readFile(join(installedCli, "template", "_gitignore"), "utf8"),
   );
   assert.ok(!(await readdir(appDirectory)).includes("_gitignore"));
 
-  t.diagnostic("Install the application's published dependencies (without lifecycle scripts)");
+  t.diagnostic(
+    "Install the application's published dependencies (without lifecycle scripts)",
+  );
   await runNpm(
     "install application dependencies",
-    ["install", "--ignore-scripts", "--include=dev", "--include=optional", "--package-lock=true"],
+    [
+      "install",
+      "--ignore-scripts",
+      "--include=dev",
+      "--include=optional",
+      "--package-lock=true",
+    ],
     appDirectory,
-    INSTALL_TIMEOUT
+    INSTALL_TIMEOUT,
   );
+  t.diagnostic("Type-check application and tests");
+  await runNpm("type-check application", ["run", "typecheck"], appDirectory);
   t.diagnostic("Build the application");
   await runNpm("build application", ["run", "build"], appDirectory);
   t.diagnostic("Lint the application");
@@ -209,7 +266,9 @@ test("the packaged CLI generates a fully working application", { timeout: 13 * 6
   await verifyServer(appDirectory);
   t.diagnostic("Run the generated application's tests");
   const output = await runNpm(
-    "test application", ["test", "--", "--test-reporter=tap"], appDirectory
+    "test application",
+    ["test", "--", "--test-reporter=tap"],
+    appDirectory,
   );
   verifyTestResults(output);
   t.diagnostic(output);

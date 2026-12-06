@@ -1,7 +1,7 @@
-import { describe, test } from "node:test";
 import assert from "node:assert";
+import { describe, test } from "node:test";
 import { createApp } from "@stratify/core";
-import { tasksModule } from "../src/tasks/tasks.module.ts";
+import { tasksModule } from "../src/tasks/tasks.module.js";
 
 describe("tasks routes", () => {
   test("GET /tasks returns initial list", async () => {

@@ -5,10 +5,13 @@ Generated with `@stratify/cli`.
 ## Scripts
 
 - `npm run dev` — run with tsx
-- `npm run build` — compile TypeScript to `dist/`
+- `npm run build` — compile TypeScript with the native compiler to `dist/`
 - `npm start` — run compiled app
 - `npm test` — run integration tests with tsx
-- `npm run lint` — check code with ESLint
+- `npm run lint` — check code with Biome
+- `npm run typecheck` — type-check source and tests
+- `npm run lint:fix` — apply safe lint and formatting fixes
+- `npm run format` — format code
 
 ## Structure
 

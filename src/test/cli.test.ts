@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, mkdir } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
+import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const cli = fileURLToPath(new URL("../bin.ts", import.meta.url));
@@ -16,11 +16,15 @@ async function temporaryDirectory(t: TestContext) {
 }
 
 function runCli(cwd: string, args: string[]) {
-  const result = spawnSync(process.execPath, ["--import", loader, cli, ...args], {
-    cwd,
-    encoding: "utf8",
-    timeout: 15_000,
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["--import", loader, cli, ...args],
+    {
+      cwd,
+      encoding: "utf8",
+      timeout: 15_000,
+    },
+  );
   assert.ifError(result.error);
   assert.equal(result.signal, null);
   return result;
@@ -50,7 +54,7 @@ test("CLI generates an application and prints next steps", async (t) => {
   assert.match(result.stdout, /Scaffolded "my_app-1" successfully/);
   assert.match(result.stdout, /npm install/);
   const manifest: unknown = JSON.parse(
-    await readFile(join(cwd, "my_app-1", "package.json"), "utf8")
+    await readFile(join(cwd, "my_app-1", "package.json"), "utf8"),
   );
   assert.ok(manifest && typeof manifest === "object" && "name" in manifest);
   assert.equal(manifest.name, "my_app-1");

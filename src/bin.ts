@@ -32,7 +32,7 @@ Commands:
 
   if (!name) {
     console.error(
-      "Please provide a valid app name (letters, numbers, dashes or underscores), e.g. npx stratify-cli new my-app"
+      "Please provide a valid app name (letters, numbers, dashes or underscores), e.g. npx stratify-cli new my-app",
     );
     process.exit(1);
   }
