@@ -5,6 +5,10 @@ description: Maintain CLI compilation, npm dependencies, Biome, cross-platform C
 
 # CLI toolchain
 
+Use [cli-security](../cli-security/SKILL.md) for dependency trust, package
+contents, CI permissions and authorized publishing. Inspect the CLI and
+template dependency trees separately.
+
 - Follow the CLI manifest, lockfile and Node 22/24 CI matrix. Install with
   `npm ci --ignore-scripts`. The local `.npmrc` disables automatic lockfile
   updates; use `--package-lock=true` for intentional dependency changes.

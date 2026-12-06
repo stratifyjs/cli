@@ -5,6 +5,9 @@ description: Test CLI argument handling, template generation, package contents, 
 
 # CLI testing
 
+Use [cli-security](../cli-security/SKILL.md) for ownership, cleanup and safety
+validation; keep regression checks bounded and use disposable local state.
+
 - Add focused `node:test` cases under `src/test/`. `cli.test.ts` exercises
   the command boundary and `new.test.ts` exercises file generation. Cover
   defaults, supported selections, invalid values, existing directories and
