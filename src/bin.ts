@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runNew } from "./new.js";
 
 function sanitizeAppName(value?: string) {
@@ -37,7 +37,7 @@ Commands:
     process.exit(1);
   }
 
-  const templateDir = resolve(new URL("../template", import.meta.url).pathname);
+  const templateDir = fileURLToPath(new URL("../template/", import.meta.url));
   await runNew({ appName: name, templateDir });
 }
 
