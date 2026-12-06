@@ -57,3 +57,9 @@ npm run test:e2e  # build, start and test a generated application
 ```
 
 End-to-end tests require access to npm to install the generated application's dependencies.
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md) for repository conventions and the focused
+contributor skills in [`.agents/skills/`](.agents/skills/). These are separate
+from the application skills distributed by the scaffold.
