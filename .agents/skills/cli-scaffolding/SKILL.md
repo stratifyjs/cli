@@ -5,6 +5,9 @@ description: Change Stratify CLI commands, scaffold options, template files, gen
 
 # CLI scaffolding
 
+For input, path, file-writing or generated security-default changes, use
+[cli-security](../cli-security/SKILL.md).
+
 - `src/bin.ts` owns argument parsing, validation, help and exit status.
   `src/new.ts` owns generation; `src/agents.ts` is the declarative registry
   of supported coding agents, their skill directories and instruction shims.

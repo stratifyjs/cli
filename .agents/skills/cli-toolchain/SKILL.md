@@ -5,6 +5,10 @@ description: Audit and maintain CLI and scaffold compiler, linter and formatter 
 
 # CLI toolchain
 
+Use [cli-security](../cli-security/SKILL.md) for dependency trust, package
+contents, CI permissions and authorized publishing. Inspect the CLI and
+template dependency trees separately.
+
 For tooling configuration or dependency upgrades, follow the
 [upstream documentation and validation checklist](references/tooling-maintenance.md).
 
