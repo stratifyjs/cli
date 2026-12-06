@@ -5,25 +5,26 @@
   "type": "module",
   "scripts": {
     "dev": "tsx src/main.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "lint": "eslint .",
-    "test": "tsx --test"
+    "test": "tsx --test",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fastify/cors": "^11.3.1",
+    "@fastify/cors": "^11.4.3",
     "@sinclair/typebox": "^0.34.52",
     "@stratify/core": "^0.2.10",
     "close-with-grace": "2.5.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "@types/node": "^26.6.6",
-    "eslint": "^9.39.5",
-    "eslint-plugin-import": "^2.32.0",
-    "prettier": "3.9.10",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "prettier": "3.10.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.74.0"
   }
 }

@@ -1,15 +1,11 @@
 import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
-import pluginImport from "eslint-plugin-import";
 
-export default [
-  { ignores: ["dist", "node_modules"] },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
+export default defineConfig([
+  { ignores: ["dist", "node_modules", "coverage"] },
   {
-    plugins: { import: pluginImport },
-    rules: {
-      "import/no-unresolved": "off",
-    },
+    files: ["**/*.{js,ts}"],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
   },
-];
+]);

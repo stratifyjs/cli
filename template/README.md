@@ -9,6 +9,8 @@ Generated with `@stratify/cli`.
 - `npm start` — run compiled app
 - `npm test` — run integration tests with tsx
 - `npm run lint` — check code with ESLint
+- `npm run typecheck` — type-check source and tests
+- `npm run lint:fix` — apply ESLint fixes
 
 ## Structure
 

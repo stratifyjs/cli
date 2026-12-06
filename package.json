@@ -20,11 +20,17 @@
     "test:unit": "node --import tsx/esm --test src/test/new.test.ts src/test/cli.test.ts",
     "test:e2e": "npm run build && node --import tsx/esm --test src/test/generated-app.e2e.test.ts",
     "prepare": "npm run build",
-    "prepublishOnly": "npm test"
+    "prepublishOnly": "npm test",
+    "lint": "biome check --error-on-warnings",
+    "lint:fix": "biome check --write",
+    "format": "biome format --write",
+    "format:check": "biome format",
+    "typecheck": "tsc --noEmit"
   },
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^26.6.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

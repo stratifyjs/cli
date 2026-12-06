@@ -14,7 +14,7 @@ type Exit = {
 export function startCommand(
   args: string[],
   cwd: string,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = process.env,
 ) {
   const childEnv = { ...env };
   // A nested node:test runner must use its own reporter, not the parent's IPC protocol.
@@ -53,7 +53,11 @@ export function startCommand(
   };
 }
 
-export async function within<T>(promise: Promise<T>, ms: number, label: string) {
+export async function within<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string,
+) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -61,7 +65,7 @@ export async function within<T>(promise: Promise<T>, ms: number, label: string) 
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error(`${label} timed out after ${ms}ms`)),
-          ms
+          ms,
         );
       }),
     ]);
@@ -84,7 +88,9 @@ export async function forceStop(command: ReturnType<typeof startCommand>) {
     try {
       process.kill(-child.pid, "SIGKILL");
     } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) {
+      if (
+        !(error instanceof Error && "code" in error && error.code === "ESRCH")
+      ) {
         throw error;
       }
     }
@@ -96,13 +102,17 @@ export async function runCommand(
   label: string,
   args: string[],
   cwd: string,
-  timeout = 60_000
+  timeout = 60_000,
 ) {
   const command = startCommand(args, cwd);
   try {
     const exit = await within(command.exited, timeout, label);
     assert.ifError(exit.error);
-    assert.equal(exit.code, 0, `${label} exited with ${exit.code ?? exit.signal}`);
+    assert.equal(
+      exit.code,
+      0,
+      `${label} exited with ${exit.code ?? exit.signal}`,
+    );
     return command.stdout();
   } catch (error) {
     await forceStop(command);
@@ -114,7 +124,7 @@ export function runNpm(
   label: string,
   args: string[],
   cwd: string,
-  timeout?: number
+  timeout?: number,
 ) {
   const npmCli = process.env.npm_execpath;
   assert.ok(npmCli, "Run the end-to-end suite using npm run test:e2e");
