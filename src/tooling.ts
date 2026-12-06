@@ -28,6 +28,7 @@ const lintPresets = {
     devDependencies: {
       "@eslint/js": "^10.0.1",
       eslint: "^10.16.0",
+      "eslint-config-prettier": "^10.1.9",
       "typescript-eslint": "^8.74.0",
       ...prettier.devDependencies,
     },

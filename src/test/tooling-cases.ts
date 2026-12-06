@@ -5,12 +5,18 @@ import { join } from "node:path";
 // Independent expectations for the public CLI contract.
 const presets = {
   eslint: {
-    files: ["eslint.config.js", ".prettierrc"],
-    dependencies: ["@eslint/js", "eslint", "typescript-eslint", "prettier"],
+    files: ["eslint.config.js", ".prettierrc", ".prettierignore"],
+    dependencies: [
+      "@eslint/js",
+      "eslint",
+      "eslint-config-prettier",
+      "typescript-eslint",
+      "prettier",
+    ],
   },
   biome: { files: ["biome.json"], dependencies: ["@biomejs/biome"] },
   oxlint: {
-    files: [".oxlintrc.json", ".prettierrc"],
+    files: [".oxlintrc.json", ".prettierrc", ".prettierignore"],
     dependencies: ["oxlint", "prettier"],
   },
   oxc: {
@@ -81,10 +87,62 @@ export async function verifyTooling(
     files.filter((file) => allConfigs.has(file)).sort(),
     [...expected.files].sort(),
   );
+  assert.ok(files.includes(".gitattributes"));
   assert.ok(!files.includes("_tooling"));
   assert.ok(!files.includes("_agents"));
   const readme = await readFile(join(directory, "README.md"), "utf8");
   assert.ok(!readme.includes("<!-- tooling-scripts -->"));
   assert.equal(readme.includes("npm run lint"), lint !== "none");
   assert.equal(readme.includes("npm run format:check"), lint !== "none");
+}
+
+export async function verifyInstalledSchemas(
+  directory: string,
+  lint: ToolingCase[0],
+) {
+  if (lint === "biome") {
+    const installed: unknown = JSON.parse(
+      await readFile(
+        join(directory, "node_modules", "@biomejs", "biome", "package.json"),
+        "utf8",
+      ),
+    );
+    const config: unknown = JSON.parse(
+      await readFile(join(directory, "biome.json"), "utf8"),
+    );
+    assert.ok(
+      installed &&
+        typeof installed === "object" &&
+        "version" in installed &&
+        typeof installed.version === "string",
+    );
+    assert.ok(config && typeof config === "object" && "$schema" in config);
+    assert.equal(
+      config.$schema,
+      `https://biomejs.dev/schemas/${installed.version}/schema.json`,
+    );
+  }
+
+  const oxcPackages =
+    lint === "oxc" ? ["oxlint", "oxfmt"] : lint === "oxlint" ? ["oxlint"] : [];
+  for (const name of oxcPackages) {
+    const config: unknown = JSON.parse(
+      await readFile(join(directory, `.${name}rc.json`), "utf8"),
+    );
+    assert.ok(config && typeof config === "object" && "$schema" in config);
+    assert.equal(
+      config.$schema,
+      `./node_modules/${name}/configuration_schema.json`,
+    );
+    const schema: unknown = JSON.parse(
+      await readFile(
+        join(directory, "node_modules", name, "configuration_schema.json"),
+        "utf8",
+      ),
+    );
+    assert.ok(
+      schema && typeof schema === "object",
+      `${name} must ship its documented configuration schema`,
+    );
+  }
 }

@@ -1,9 +1,12 @@
 ---
 name: cli-toolchain
-description: Maintain CLI compilation, npm dependencies, Biome, cross-platform CI, packaging and authorized releases.
+description: Audit and maintain CLI and scaffold compiler, linter and formatter configuration, npm dependencies, cross-platform CI, packaging and authorized releases.
 ---
 
 # CLI toolchain
+
+For tooling configuration or dependency upgrades, follow the
+[upstream documentation and validation checklist](references/tooling-maintenance.md).
 
 - Follow the CLI manifest, lockfile and Node 22/24 CI matrix. Install with
   `npm ci --ignore-scripts`. The local `.npmrc` disables automatic lockfile
@@ -12,7 +15,8 @@ description: Maintain CLI compilation, npm dependencies, Biome, cross-platform C
 - The generator uses stable native TypeScript 7 from `typescript`, direct
   `tsc` output in `dist/`, ESM and `tsx` for development/tests. Biome formats
   and lints the generator. Keep the existing scripts and strict compiler
-  settings; never edit generated output.
+  settings and NodeNext module resolution for direct Node execution; never edit
+  generated output.
 - The generated application has a separate manifest and toolchain. Currently
   it defaults to TypeScript 6 with ESLint and Prettier. The registry in
   `src/tooling.ts` selects compiler and tooling dependencies, scripts and

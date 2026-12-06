@@ -21,7 +21,11 @@ import {
   within,
 } from "./commands.js";
 
-import { toolingCases, verifyTooling } from "./tooling-cases.js";
+import {
+  toolingCases,
+  verifyInstalledSchemas,
+  verifyTooling,
+} from "./tooling-cases.js";
 
 const CLI_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const INSTALL_TIMEOUT = 300_000;
@@ -302,6 +306,7 @@ test("the packaged CLI generates working applications for every tooling preset",
         String(installedCompiler.version),
         new RegExp(`^${compiler}\\.`),
       );
+      await verifyInstalledSchemas(appDirectory, lint);
       t.diagnostic("Type-check application and tests");
       await runNpm(
         "type-check application",
@@ -314,6 +319,15 @@ test("the packaged CLI generates working applications for every tooling preset",
         t.diagnostic("Lint and check formatting");
         await runNpm("lint application", ["run", "lint"], appDirectory);
         await runNpm("check formatting", ["run", "format:check"], appDirectory);
+        t.diagnostic("Verify lint fixer and formatter scripts");
+        await runNpm("apply lint fixes", ["run", "lint:fix"], appDirectory);
+        await runNpm("format application", ["run", "format"], appDirectory);
+        await runNpm("lint after fixes", ["run", "lint"], appDirectory);
+        await runNpm(
+          "check formatting after fixes",
+          ["run", "format:check"],
+          appDirectory,
+        );
       }
       t.diagnostic("Reject invalid server configuration");
       for (const port of ["", "abc", "-1", "65536"]) {

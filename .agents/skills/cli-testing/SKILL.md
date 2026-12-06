@@ -17,7 +17,9 @@ description: Test CLI argument handling, template generation, package contents, 
 - For every distinct supported compiler/tooling configuration, verify the
   generated file tree and manifest, run installed type checking, build,
   lint and formatting checks where configured, and execute application
-  tests. Exercise agent-specific paths/shims and ensure the opt-out is clean.
+  tests. Verify schema paths and compiler versions against installed packages;
+  check clean output before testing fix/write commands. Exercise agent-specific
+  paths/shims and ensure the opt-out is clean.
 - Start the compiled server on loopback with `PORT=0`; wait for the reported
   listening address, verify HTTP behavior, reject invalid runtime config,
   and check termination. On Windows SIGTERM has immediate-termination
