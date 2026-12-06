@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { agentChoices, isAgent, type Agent } from "./agents.js";
 import { runNew } from "./new.js";
 
 function sanitizeAppName(value?: string) {
@@ -16,11 +18,13 @@ function sanitizeAppName(value?: string) {
 }
 
 async function main() {
-  const [cmd, rawName] = process.argv.slice(2).map((arg) => arg?.trim());
+  const [cmd, rawName, ...args] = process.argv.slice(2).map((arg) => arg.trim());
 
   if (!cmd || cmd !== "new") {
     console.error(`Usage:
-  npx stratify-cli new <app-name>
+  npx stratify-cli new <app-name> [--agent <${agentChoices}>]
+
+  Default agent: generic. Use --agent none to skip agent files.
 
 Commands:
   new        Scaffold a new Stratify app
@@ -37,8 +41,26 @@ Commands:
     process.exit(1);
   }
 
+  let agent: Agent | undefined;
+  try {
+    const { values } = parseArgs({
+      args,
+      options: { agent: { type: "string" } },
+      allowPositionals: false,
+    });
+    if (values.agent !== undefined) {
+      if (!isAgent(values.agent)) {
+        throw new Error(`Invalid agent. Choose ${agentChoices}.`);
+      }
+      agent = values.agent;
+    }
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
+
   const templateDir = fileURLToPath(new URL("../template/", import.meta.url));
-  await runNew({ appName: name, templateDir });
+  await runNew({ appName: name, templateDir, agent });
 }
 
 main().catch((err) => {

@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { forceStop, runCommand, runNpm, startCommand, within } from "./commands.js";
+import { verifyAgentSkills } from "./agent-skills.js";
 
 const CLI_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const INSTALL_TIMEOUT = 300_000;
@@ -188,6 +189,17 @@ test("the packaged CLI generates a fully working application", { timeout: 13 * 6
     await readFile(join(installedCli, "template", "_gitignore"), "utf8")
   );
   assert.ok(!(await readdir(appDirectory)).includes("_gitignore"));
+  await verifyAgentSkills(appDirectory, ".agents/skills");
+
+  t.diagnostic("Generate an agent-specific application from the installed package");
+  await runCommand(
+    "scaffold Claude application",
+    [join(installedCli, "dist", "bin.js"), "new", "claude-app", "--agent", "claude"],
+    projects
+  );
+  await verifyAgentSkills(join(projects, "claude-app"), ".claude/skills", {
+    file: "CLAUDE.md", content: "@AGENTS.md\n",
+  });
 
   t.diagnostic("Install the application's published dependencies (without lifecycle scripts)");
   await runNpm(

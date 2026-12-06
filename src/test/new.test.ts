@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { mkdtemp, rm } from "node:fs/promises";
 import { runNew } from "../new.js";
+import { verifyAgentSkills } from "./agent-skills.js";
 
 const TEMPLATE_FIXTURE = fileURLToPath(new URL("../../template/", import.meta.url));
 
@@ -43,6 +44,7 @@ describe("runNew()", () => {
         await fs.readFile(join(TEMPLATE_FIXTURE, "_gitignore"), "utf8")
       );
       assert.equal(await pathExists(join(target, "_gitignore")), false);
+      await verifyAgentSkills(target, ".agents/skills");
       for (const file of [
         "src/main.ts",
         "src/infrastructure/config/providers/process-environment.provider.ts",

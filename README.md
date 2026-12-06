@@ -30,6 +30,14 @@ npm install
 npm run dev
 ```
 
+The scaffold includes generic coding-agent instructions and skills by default.
+Use `--agent` to select a specific tool, or `none` to skip agent files:
+
+```bash
+npx stratify-cli new my-app --agent claude
+npx stratify-cli new my-app --agent none
+```
+
 ## Development
 
 Use Node.js 22 or 24 and npm from the CLI repository:
