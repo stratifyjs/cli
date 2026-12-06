@@ -8,6 +8,7 @@ Generated with `@stratify/cli`.
 - `npm run build` — compile TypeScript to `dist/`
 - `npm start` — run compiled app
 - `npm test` — run integration tests with tsx
+- `npm run lint` — check code with ESLint
 
 ## Structure
 

@@ -1,7 +1,10 @@
 import { createApp } from "@stratify/core";
 import closeWithGrace from "close-with-grace";
 
+import { RuntimeConfigProvider } from "./infrastructure/config/providers/runtime-config.provider.js";
 import { tasksModule } from "./tasks/tasks.module.js";
+
+const config = await RuntimeConfigProvider.resolve();
 
 const app = await createApp({
   root: tasksModule,
@@ -19,7 +22,8 @@ closeWithGrace({ delay: 500 }, async ({ err }) => {
 });
 
 try {
-  await app.listen({ port: 3000 });
+  const address = await app.listen(config);
+  app.log.info({ address }, "Application ready");
 } catch (err) {
   app.log.error(err);
   process.exit(1);

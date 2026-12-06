@@ -1,12 +1,13 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { mkdtemp, rm } from "node:fs/promises";
-import { runNew } from "../new";
+import { runNew } from "../new.js";
 
-const TEMPLATE_FIXTURE = resolve("template");
+const TEMPLATE_FIXTURE = fileURLToPath(new URL("../../template/", import.meta.url));
 
 async function pathExists(p: string) {
   try {
@@ -31,11 +32,33 @@ describe("runNew()", () => {
       const pkgPath = join(target, "package.json");
       assert.ok(await pathExists(pkgPath), "package.json should exist");
 
-      const pkg = JSON.parse(await fs.readFile(pkgPath, "utf8"));
+      const pkg: unknown = JSON.parse(await fs.readFile(pkgPath, "utf8"));
+      assert.ok(pkg && typeof pkg === "object" && "name" in pkg);
       assert.equal(pkg.name, appName);
 
       const srcDir = join(target, "src");
       assert.ok(await pathExists(srcDir), "src/ should exist");
+      assert.equal(
+        await fs.readFile(join(target, ".gitignore"), "utf8"),
+        await fs.readFile(join(TEMPLATE_FIXTURE, "_gitignore"), "utf8")
+      );
+      assert.equal(await pathExists(join(target, "_gitignore")), false);
+      for (const file of [
+        "src/main.ts",
+        "src/infrastructure/config/providers/process-environment.provider.ts",
+        "src/infrastructure/config/providers/runtime-config.provider.ts",
+        "src/infrastructure/config/schemas/runtime-config.schema.ts",
+        "test/runtime-config.test.ts",
+        "test/tasks.integration.test.ts",
+        "test/http-hooks.test.ts",
+        "tsconfig.json",
+        "eslint.config.js",
+      ]) {
+        assert.equal(
+          await fs.readFile(join(target, file), "utf8"),
+          await fs.readFile(join(TEMPLATE_FIXTURE, file), "utf8")
+        );
+      }
     } finally {
       process.chdir(prevCwd);
       await rm(tmpRoot, { recursive: true, force: true });
@@ -48,6 +71,7 @@ describe("runNew()", () => {
     const target = join(tmpRoot, appName);
 
     await fs.mkdir(target, { recursive: true });
+    await fs.writeFile(join(target, "keep.txt"), "existing content");
 
     const prevCwd = process.cwd();
     process.chdir(tmpRoot);
@@ -55,6 +79,11 @@ describe("runNew()", () => {
       await assert.rejects(
         () => runNew({ appName, templateDir: TEMPLATE_FIXTURE }),
         /already exists/
+      );
+      assert.deepEqual(await fs.readdir(target), ["keep.txt"]);
+      assert.equal(
+        await fs.readFile(join(target, "keep.txt"), "utf8"),
+        "existing content"
       );
     } finally {
       process.chdir(prevCwd);

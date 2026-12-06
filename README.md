@@ -29,3 +29,22 @@ cd <app-name>
 npm install
 npm run dev
 ```
+
+## Development
+
+Use Node.js 22 or 24 and npm from the CLI repository:
+
+```bash
+npm ci --ignore-scripts
+npm run build
+```
+
+## Testing
+
+```bash
+npm test          # all tests
+npm run test:unit # unit and CLI integration tests
+npm run test:e2e  # build, start and test a generated application
+```
+
+End-to-end tests require access to npm to install the generated application's dependencies.
