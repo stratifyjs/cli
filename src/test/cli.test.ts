@@ -7,6 +7,8 @@ import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { verifyAgentSkills, verifyNoAgentSkills } from "./agent-skills.js";
 
+import { toolingCases, verifyTooling } from "./tooling-cases.js";
+
 const cli = fileURLToPath(new URL("../bin.ts", import.meta.url));
 const loader = import.meta.resolve("tsx/esm");
 
@@ -52,6 +54,40 @@ for (const { args, diagnostic } of [
     diagnostic: /Invalid agent/,
   },
   { args: ["new", "my-app", "--unknown"], diagnostic: /Unknown option/ },
+  { args: ["new", "my-app", "--lint"], diagnostic: /argument/ },
+  { args: ["new", "my-app", "--typescript"], diagnostic: /argument/ },
+  {
+    args: ["new", "my-app", "--lint", "../outside"],
+    diagnostic: /Invalid lint preset/,
+  },
+  {
+    args: ["new", "my-app", "--lint", "__proto__"],
+    diagnostic: /Invalid lint preset/,
+  },
+  {
+    args: ["new", "my-app", "--lint", "unknown"],
+    diagnostic: /Invalid lint preset/,
+  },
+  {
+    args: ["new", "my-app", "--typescript", "latest"],
+    diagnostic: /Invalid TypeScript version/,
+  },
+  {
+    args: ["new", "my-app", "--typescript", "5"],
+    diagnostic: /Invalid TypeScript version/,
+  },
+  {
+    args: ["new", "my-app", "--typescript", "__proto__"],
+    diagnostic: /Invalid TypeScript version/,
+  },
+  {
+    args: ["new", "my-app", "--typescript", "7"],
+    diagnostic: /ESLint does not yet support TypeScript 7/,
+  },
+  {
+    args: ["new", "my-app", "--lint", "eslint", "--typescript", "7"],
+    diagnostic: /ESLint does not yet support TypeScript 7/,
+  },
 ]) {
   test(`CLI rejects ${JSON.stringify(args)}`, async (t) => {
     const cwd = await temporaryDirectory(t);
@@ -74,6 +110,7 @@ test("CLI generates an application and prints next steps", async (t) => {
   assert.ok(manifest && typeof manifest === "object" && "name" in manifest);
   assert.equal(manifest.name, "my_app-1");
   await verifyAgentSkills(join(cwd, "my_app-1"), ".agents/skills");
+  await verifyTooling(join(cwd, "my_app-1"), ["eslint", "6"]);
 });
 
 const agentCases: Array<[string, string, { file: string; content: string }?]> =
@@ -132,4 +169,43 @@ test("CLI rejects an existing application", async (t) => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /already exists/);
   assert.deepEqual(await readdir(join(cwd, "existing-app")), []);
+});
+
+for (const [lint, compiler] of toolingCases) {
+  test(`CLI generates ${lint} with TypeScript ${compiler}`, async (t) => {
+    const cwd = await temporaryDirectory(t);
+    const result = runCli(cwd, [
+      "new",
+      "my-app",
+      "--lint",
+      lint,
+      "--typescript",
+      compiler,
+      "--agent",
+      "none",
+    ]);
+    assert.equal(result.status, 0, result.stderr);
+    const directory = join(cwd, "my-app");
+    await verifyTooling(directory, [lint, compiler]);
+    await verifyNoAgentSkills(directory);
+  });
+}
+
+test("CLI uses TypeScript 6 when only the lint preset is selected", async (t) => {
+  const cwd = await temporaryDirectory(t);
+  const result = runCli(cwd, ["new", "my-app", "--lint=biome"]);
+  assert.equal(result.status, 0, result.stderr);
+  await verifyTooling(join(cwd, "my-app"), ["biome", "6"]);
+});
+
+test("CLI usage describes the configurable defaults and choices", async (t) => {
+  const cwd = await temporaryDirectory(t);
+  const result = runCli(cwd, []);
+  assert.match(
+    result.stderr,
+    /--lint <eslint \| biome \| oxlint \| oxc \| none>/,
+  );
+  assert.match(result.stderr, /--typescript <6 \| 7>/);
+  assert.match(result.stderr, /--agent generic --lint eslint --typescript 6/);
+  assert.deepEqual(await readdir(cwd), []);
 });

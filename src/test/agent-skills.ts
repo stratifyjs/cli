@@ -10,6 +10,7 @@ const skills = [
   "node",
   "safe-typescript",
   "stratify",
+  "toolchain",
   "typescript-magician",
 ];
 

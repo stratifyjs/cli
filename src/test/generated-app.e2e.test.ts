@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { verifyAgentSkills } from "./agent-skills.js";
+import { verifyAgentSkills, verifyNoAgentSkills } from "./agent-skills.js";
 import {
   forceStop,
   runCommand,
@@ -20,6 +20,12 @@ import {
   startCommand,
   within,
 } from "./commands.js";
+
+import {
+  toolingCases,
+  verifyInstalledSchemas,
+  verifyTooling,
+} from "./tooling-cases.js";
 
 const CLI_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const INSTALL_TIMEOUT = 300_000;
@@ -152,9 +158,7 @@ function verifyTestResults(output: string) {
   assert.match(output, /^# skipped 0$/m);
 }
 
-test("the packaged CLI generates a fully working application", {
-  timeout: 13 * 60_000,
-}, async (t) => {
+test("the packaged CLI generates working applications for every tooling preset", async (t) => {
   // Spaces exercise URL-to-path conversion and subprocess argument handling.
   const root = await mkdtemp(join(tmpdir(), "stratify cli e2e-"));
   t.after(() =>
@@ -167,7 +171,6 @@ test("the packaged CLI generates a fully working application", {
   );
   const tools = join(root, "cli-installation");
   const projects = join(root, "projects");
-  const appDirectory = join(projects, "my-app");
   await mkdir(tools);
   await mkdir(projects);
   await writeFile(
@@ -209,88 +212,138 @@ test("the packaged CLI generates a fully working application", {
     "test harness must not ship in the npm package",
   );
 
-  t.diagnostic("Generate an application from the installed package");
-  await runCommand(
-    "scaffold application",
-    [join(installedCli, "dist", "bin.js"), "new", "my-app"],
-    projects,
-  );
-  const appManifest: unknown = JSON.parse(
-    await readFile(join(appDirectory, "package.json"), "utf8"),
-  );
-  assert.ok(
-    appManifest &&
-      typeof appManifest === "object" &&
-      "name" in appManifest &&
-      "scripts" in appManifest,
-  );
-  assert.equal(appManifest.name, "my-app");
-  assert.ok(
-    appManifest.scripts &&
-      typeof appManifest.scripts === "object" &&
-      "start" in appManifest.scripts,
-  );
-  assert.equal(appManifest.scripts.start, "node dist/main.js");
-  assert.equal(
-    await readFile(join(appDirectory, ".gitignore"), "utf8"),
-    await readFile(join(installedCli, "template", "_gitignore"), "utf8"),
-  );
-  assert.ok(!(await readdir(appDirectory)).includes("_gitignore"));
-  await verifyAgentSkills(appDirectory, ".agents/skills");
+  for (const [lint, compiler] of toolingCases) {
+    await t.test(`${lint} / TypeScript ${compiler}`, async (t) => {
+      const appName = `app-${lint}-ts${compiler}`;
+      const appDirectory = join(projects, appName);
+      t.after(() =>
+        rm(appDirectory, {
+          recursive: true,
+          force: true,
+          maxRetries: 5,
+          retryDelay: 200,
+        }),
+      );
 
-  t.diagnostic(
-    "Generate an agent-specific application from the installed package",
-  );
-  await runCommand(
-    "scaffold Claude application",
-    [
-      join(installedCli, "dist", "bin.js"),
-      "new",
-      "claude-app",
-      "--agent",
-      "claude",
-    ],
-    projects,
-  );
-  await verifyAgentSkills(join(projects, "claude-app"), ".claude/skills", {
-    file: "CLAUDE.md",
-    content: "@AGENTS.md\n",
-  });
+      // Exercise defaults, a non-default agent and the agent opt-out in the
+      // packaged CLI, without multiplying installs by every agent choice.
+      const options =
+        lint === "eslint"
+          ? []
+          : [
+              "--lint",
+              lint,
+              "--typescript",
+              compiler,
+              "--agent",
+              lint === "biome" && compiler === "7" ? "claude" : "none",
+            ];
+      await runCommand(
+        "scaffold application",
+        [join(installedCli, "dist", "bin.js"), "new", appName, ...options],
+        projects,
+      );
+      await verifyTooling(appDirectory, [lint, compiler]);
+      const appManifest: unknown = JSON.parse(
+        await readFile(join(appDirectory, "package.json"), "utf8"),
+      );
+      assert.ok(
+        appManifest &&
+          typeof appManifest === "object" &&
+          "name" in appManifest &&
+          "scripts" in appManifest,
+      );
+      assert.equal(appManifest.name, appName);
+      assert.ok(
+        appManifest.scripts &&
+          typeof appManifest.scripts === "object" &&
+          "start" in appManifest.scripts,
+      );
+      assert.equal(appManifest.scripts.start, "node dist/main.js");
+      assert.equal(
+        await readFile(join(appDirectory, ".gitignore"), "utf8"),
+        await readFile(join(installedCli, "template", "_gitignore"), "utf8"),
+      );
+      assert.ok(!(await readdir(appDirectory)).includes("_gitignore"));
+      if (lint === "eslint") {
+        await verifyAgentSkills(appDirectory, ".agents/skills");
+      } else if (lint === "biome" && compiler === "7") {
+        await verifyAgentSkills(appDirectory, ".claude/skills", {
+          file: "CLAUDE.md",
+          content: "@AGENTS.md\n",
+        });
+      } else {
+        await verifyNoAgentSkills(appDirectory);
+      }
 
-  t.diagnostic(
-    "Install the application's published dependencies (without lifecycle scripts)",
-  );
-  await runNpm(
-    "install application dependencies",
-    [
-      "install",
-      "--ignore-scripts",
-      "--include=dev",
-      "--include=optional",
-      "--package-lock=true",
-    ],
-    appDirectory,
-    INSTALL_TIMEOUT,
-  );
-  t.diagnostic("Type-check application and tests");
-  await runNpm("type-check application", ["run", "typecheck"], appDirectory);
-  t.diagnostic("Build the application");
-  await runNpm("build application", ["run", "build"], appDirectory);
-  t.diagnostic("Lint the application");
-  await runNpm("lint application", ["run", "lint"], appDirectory);
-  t.diagnostic("Reject invalid server configuration");
-  for (const port of ["", "abc", "-1", "65536"]) {
-    await verifyInvalidConfig(appDirectory, { PORT: port }, "PORT");
+      t.diagnostic(
+        "Install published dependencies (without lifecycle scripts)",
+      );
+      await runNpm(
+        "install application dependencies",
+        [
+          "install",
+          "--ignore-scripts",
+          "--include=dev",
+          "--include=optional",
+          "--package-lock=true",
+        ],
+        appDirectory,
+        INSTALL_TIMEOUT,
+      );
+      const installedCompiler: unknown = JSON.parse(
+        await readFile(
+          join(appDirectory, "node_modules", "typescript", "package.json"),
+          "utf8",
+        ),
+      );
+      assert.ok(
+        installedCompiler &&
+          typeof installedCompiler === "object" &&
+          "version" in installedCompiler,
+      );
+      assert.match(
+        String(installedCompiler.version),
+        new RegExp(`^${compiler}\\.`),
+      );
+      await verifyInstalledSchemas(appDirectory, lint);
+      t.diagnostic("Type-check application and tests");
+      await runNpm(
+        "type-check application",
+        ["run", "typecheck"],
+        appDirectory,
+      );
+      t.diagnostic("Build the application");
+      await runNpm("build application", ["run", "build"], appDirectory);
+      if (lint !== "none") {
+        t.diagnostic("Lint and check formatting");
+        await runNpm("lint application", ["run", "lint"], appDirectory);
+        await runNpm("check formatting", ["run", "format:check"], appDirectory);
+        t.diagnostic("Verify lint fixer and formatter scripts");
+        await runNpm("apply lint fixes", ["run", "lint:fix"], appDirectory);
+        await runNpm("format application", ["run", "format"], appDirectory);
+        await runNpm("lint after fixes", ["run", "lint"], appDirectory);
+        await runNpm(
+          "check formatting after fixes",
+          ["run", "format:check"],
+          appDirectory,
+        );
+      }
+      t.diagnostic("Reject invalid server configuration");
+      for (const port of ["", "abc", "-1", "65536"]) {
+        await verifyInvalidConfig(appDirectory, { PORT: port }, "PORT");
+      }
+      await verifyInvalidConfig(appDirectory, { HOST: "" }, "HOST");
+      t.diagnostic("Start the compiled server, verify HTTP and stop it");
+      await verifyServer(appDirectory);
+      t.diagnostic("Run the generated application's tests");
+      const output = await runNpm(
+        "test application",
+        ["test", "--", "--test-reporter=tap"],
+        appDirectory,
+      );
+      verifyTestResults(output);
+      t.diagnostic(output);
+    });
   }
-  await verifyInvalidConfig(appDirectory, { HOST: "" }, "HOST");
-  t.diagnostic("Start the compiled server, verify HTTP and stop it");
-  await verifyServer(appDirectory);
-  t.diagnostic("Run the generated application's tests");
-  const output = await runNpm(
-    "test application",
-    ["test", "--", "--test-reporter=tap"],
-    appDirectory,
-  );
-  verifyTestResults(output);
-  t.diagnostic(output);
 });

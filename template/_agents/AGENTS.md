@@ -31,6 +31,7 @@ skills, following their references as needed. Paths are relative to this file.
 | Runtime validation, DTOs, errors or state modeling | [safe-typescript](.agents/skills/safe-typescript/SKILL.md) |
 | Difficult compiler errors, inference or advanced types | [typescript-magician](.agents/skills/typescript-magician/SKILL.md) |
 | Maintainability review or substantial refactoring | [clean-code-javascript](.agents/skills/clean-code-javascript/SKILL.md) |
+| Compiler, dependencies, lint/format configuration or build tooling | [toolchain](.agents/skills/toolchain/SKILL.md) |
 | Node.js runtime, environment, asynchronous work, shutdown or flaky tests | [node](.agents/skills/node/SKILL.md) |
 
 ## Verification
@@ -40,9 +41,12 @@ code changes, run:
 
 ```sh
 npm run build
-npm run lint
+npm run typecheck
 npm test
 ```
+
+If the application defines lint and formatting scripts, also run `npm run lint`
+and `npm run format:check`.
 
 Test domain behavior with small deterministic fakes and HTTP behavior with a
 real Stratify application and `app.inject()`. Always close applications and

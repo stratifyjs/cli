@@ -28,7 +28,9 @@ For input, path, file-writing or generated security-default changes, use
   configuration as part of scaffolding.
 - Keep shared application defaults and declared scripts intact unless the task
   changes them. The CLI's Biome/native TypeScript tooling is independent of
-  template dependencies and preferences.
+  template dependencies and preferences. Keep compiler and lint presets in
+  `src/tooling.ts`, reusable configs in `template/_tooling/`, and copy only
+  selected files. The no-lint preset must omit lint/format scripts and deps.
 - Update help, relevant README examples and tests when flags or defaults change.
   Keep new choices in a typed registry instead of duplicating option logic.
   Validate every supported configuration and invalid combination using

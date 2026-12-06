@@ -19,7 +19,7 @@ Read the matching local skills before making changes.
 | Commands, flags, templates and generated agent support | [cli-scaffolding](.agents/skills/cli-scaffolding/SKILL.md) |
 | Security-sensitive input, filesystem, subprocess, scaffold, dependency, CI and publication changes | [cli-security](.agents/skills/cli-security/SKILL.md) |
 | Unit, integration and end-to-end tests | [cli-testing](.agents/skills/cli-testing/SKILL.md) |
-| Build, dependencies, packaging, CI and releases | [cli-toolchain](.agents/skills/cli-toolchain/SKILL.md) |
+| Compiler, lint/format configuration, dependencies, build, packaging, CI and releases | [cli-toolchain](.agents/skills/cli-toolchain/SKILL.md) |
 
 Use Git guidance before edits, scaffold and testing guidance for behavior
 changes, and toolchain guidance when changing dependencies or package output.
