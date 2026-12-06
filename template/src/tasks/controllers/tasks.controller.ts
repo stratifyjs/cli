@@ -1,5 +1,5 @@
-import { Type } from "@sinclair/typebox";
 import { createController } from "@stratify/core";
+import { Type } from "@sinclair/typebox";
 import { tasksRepository } from "../providers/tasks-repository.provider.js";
 
 export const tasksController = createController({

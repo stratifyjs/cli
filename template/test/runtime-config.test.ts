@@ -24,48 +24,27 @@ describe("runtime config", () => {
   });
 
   test("resolves explicit environment values", async () => {
-    assert.deepEqual(
-      await resolveRuntimeConfig({ HOST: "127.0.0.1", PORT: "4010" }),
-      {
-        host: "127.0.0.1",
-        port: 4010,
-      },
-    );
+    assert.deepEqual(await resolveRuntimeConfig({ HOST: "127.0.0.1", PORT: "4010" }), {
+      host: "127.0.0.1",
+      port: 4010,
+    });
   });
 
   test("accepts the minimum and maximum server ports", async () => {
     for (const port of [0, 65535]) {
-      assert.equal(
-        (await resolveRuntimeConfig({ PORT: String(port) })).port,
-        port,
-      );
+      assert.equal((await resolveRuntimeConfig({ PORT: String(port) })).port, port);
     }
   });
 
   test("rejects invalid server ports", async () => {
-    for (const port of [
-      "",
-      "abc",
-      "-1",
-      "65536",
-      "1.5",
-      "1e3",
-      "0x10",
-      " 3000 ",
-    ]) {
-      await assert.rejects(
-        resolveRuntimeConfig({ PORT: port }),
-        /Invalid runtime configuration: PORT:/,
-      );
+    for (const port of ["", "abc", "-1", "65536", "1.5", "1e3", "0x10", " 3000 "]) {
+      await assert.rejects(resolveRuntimeConfig({ PORT: port }), /Invalid runtime configuration: PORT:/);
     }
   });
 
   test("rejects blank hosts", async () => {
     for (const host of ["", "   "]) {
-      await assert.rejects(
-        resolveRuntimeConfig({ HOST: host }),
-        /Invalid runtime configuration: HOST:/,
-      );
+      await assert.rejects(resolveRuntimeConfig({ HOST: host }), /Invalid runtime configuration: HOST:/);
     }
   });
 });

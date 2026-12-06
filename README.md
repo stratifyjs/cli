@@ -2,7 +2,7 @@
 # Stratify CLI
 
 Command-line tool for [Stratify](https://www.npmjs.com/package/@stratify/core), a modular Fastify framework with DI and TypeScript support.
-It scaffolds a ready-to-use Stratify project with TypeScript and Biome.
+It scaffolds a ready-to-use Stratify project with TypeScript, ESLint, and Prettier.
 
 ## Installation
 
@@ -18,8 +18,8 @@ npx stratify-cli new <app-name>
 
 Creates a new project with:
 
-* Native TypeScript 7 + ESM
-* Biome linting and formatting
+* TypeScript + ESM
+* ESLint and Prettier setup
 * Example module under `/src/tasks` (controllers, providers, hooks, installers, adapters)
 
 Then:
@@ -28,6 +28,14 @@ Then:
 cd <app-name>
 npm install
 npm run dev
+```
+
+The scaffold includes generic coding-agent instructions and skills by default.
+Use `--agent` to select a specific tool, or `none` to skip agent files:
+
+```bash
+npx stratify-cli new my-app --agent claude
+npx stratify-cli new my-app --agent none
 ```
 
 ## Development

@@ -2,10 +2,7 @@ import { Type } from "@sinclair/typebox";
 import { Value } from "@sinclair/typebox/value";
 import { createProvider } from "@stratify/core";
 
-import {
-  type RuntimeConfig,
-  RuntimeConfigSchema,
-} from "../schemas/runtime-config.schema.js";
+import { RuntimeConfigSchema, type RuntimeConfig } from "../schemas/runtime-config.schema.js";
 import { ProcessEnvironmentProvider } from "./process-environment.provider.js";
 
 const PortStringSchema = Type.String({ pattern: "^[0-9]+$" });
@@ -23,7 +20,7 @@ export const RuntimeConfigProvider = createProvider({
     if (!Value.Check(RuntimeConfigSchema, config)) {
       const errors = Array.from(
         Value.Errors(RuntimeConfigSchema, config),
-        ({ path, message }) => `${path.slice(1).toUpperCase()}: ${message}`,
+        ({ path, message }) => `${path.slice(1).toUpperCase()}: ${message}`
       );
       throw new Error(`Invalid runtime configuration: ${errors.join("; ")}`);
     }

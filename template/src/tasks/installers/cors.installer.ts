@@ -1,5 +1,5 @@
-import cors from "@fastify/cors";
 import { createInstaller } from "@stratify/core";
+import cors from "@fastify/cors";
 
 /**
  * @see https://github.com/fastify/fastify-cors

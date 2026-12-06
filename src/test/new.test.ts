@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runNew } from "../new.js";
+import { verifyAgentSkills } from "./agent-skills.js";
 
 const TEMPLATE_FIXTURE = fileURLToPath(
   new URL("../../template/", import.meta.url),
@@ -45,8 +46,8 @@ describe("runNew()", () => {
         await fs.readFile(join(TEMPLATE_FIXTURE, "_gitignore"), "utf8"),
       );
       assert.equal(await pathExists(join(target, "_gitignore")), false);
-      assert.equal(await pathExists(join(target, "eslint.config.js")), false);
-      assert.equal(await pathExists(join(target, ".prettierrc")), false);
+      await verifyAgentSkills(target, ".agents/skills");
+      assert.equal(await pathExists(join(target, "biome.json")), false);
       for (const file of [
         "src/main.ts",
         "src/infrastructure/config/providers/process-environment.provider.ts",
@@ -57,7 +58,8 @@ describe("runNew()", () => {
         "test/http-hooks.test.ts",
         "tsconfig.json",
         "tsconfig.build.json",
-        "biome.json",
+        "eslint.config.js",
+        ".prettierrc",
       ]) {
         assert.equal(
           await fs.readFile(join(target, file), "utf8"),
