@@ -40,9 +40,12 @@ code changes, run:
 
 ```sh
 npm run build
-npm run lint
+npm run typecheck
 npm test
 ```
+
+If the application defines lint and formatting scripts, also run `npm run lint`
+and `npm run format:check`.
 
 Test domain behavior with small deterministic fakes and HTTP behavior with a
 real Stratify application and `app.inject()`. Always close applications and

@@ -7,6 +7,7 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runNew } from "../new.js";
 import { verifyAgentSkills } from "./agent-skills.js";
+import { verifyTooling } from "./tooling-cases.js";
 
 const TEMPLATE_FIXTURE = fileURLToPath(
   new URL("../../template/", import.meta.url),
@@ -47,7 +48,7 @@ describe("runNew()", () => {
       );
       assert.equal(await pathExists(join(target, "_gitignore")), false);
       await verifyAgentSkills(target, ".agents/skills");
-      assert.equal(await pathExists(join(target, "biome.json")), false);
+      await verifyTooling(target, ["eslint", "6"]);
       for (const file of [
         "src/main.ts",
         "src/infrastructure/config/providers/process-environment.provider.ts",
@@ -58,8 +59,6 @@ describe("runNew()", () => {
         "test/http-hooks.test.ts",
         "tsconfig.json",
         "tsconfig.build.json",
-        "eslint.config.js",
-        ".prettierrc",
       ]) {
         assert.equal(
           await fs.readFile(join(target, file), "utf8"),
